@@ -1,77 +1,104 @@
-use rand::Rng;
 use raster::{Color, Image};
+use rand::Rng;
 
-// NB :Ce qui reste a faire implementer les traits//
+pub trait Drawable {
+    fn draw(&self, image: &mut Image);
+    fn color(&self) -> Color {
+        let mut rng = rand::thread_rng();
+        let r = rng.gen_range(0..=255);
+        let g = rng.gen_range(0..=255);
+        let b = rng.gen_range(0..=255);
+        Color::rgb(r, g, b)
+    }
+}
 
+pub trait Displayable {
+    fn display(&mut self, x: i32, y: i32, color: Color);
+}
 
-//Definition de la structure Point
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Point {
-    pub x: i32,
-    pub y: i32
+    x: i32,
+    y: i32,
 }
 
-//creation d'un nouveau point de maniere aleatoire
 impl Point {
-    pub fn random(max_x: i32, max_y: i32) -> Self {
-        let x: i32 = rand::thread_rng().gen_range(0..max_x);
-        let y: i32 = rand::thread_rng().gen_range(0..max_y);
-        Self{x, y}
-	}
-
     pub fn new(x: i32, y: i32) -> Self {
-        Self {
-            x: x,
-            y: y
-        }
+        Self { x, y }
+    }
+
+    pub fn random(max_width: i32, max_height: i32) -> Self {
+        let mut rng = rand::thread_rng();
+        let x = rng.gen_range(0..max_width);
+        let y = rng.gen_range(0..max_height);
+        Self { x, y }
     }
 }
 
-//Definition de la structure line
+impl Drawable for Point {
+    fn draw(&self, image: &mut Image) {
+        image.display(self.x, self.y, self.color());
+    }
+}
+
+#[derive(Debug)]
 pub struct Line {
-    p1: Point, 
-    p2: Point
+    start: Point,
+    end: Point,
 }
 
-//creation d'une nouvelle ligne de maniere aleatoire
 impl Line {
-    pub fn random(max_x: i32, max_y: i32) -> Self {
-        let x: i32 = rand::thread_rng().gen_range(0..max_x);
-        let y: i32 = rand::thread_rng().gen_range(0..max_y);
-        let x2: i32 = rand::thread_rng().gen_range(0..max_x);
-        let y2: i32 = rand::thread_rng().gen_range(0..max_y);
-        let p1 = Point{x: x, y: y};
-        let p2 = Point{x: x2, y: y2};
-        Self::new(&p1, &p2)
+    pub fn new(start: &Point, end: &Point) -> Self {
+        Self {
+            start: start.clone(),
+            end: end.clone(),
+        }
     }
 
-    pub fn new(p1: &Point, p2: &Point) -> Self {
-        Self {
-            p1: p1.clone(), 
-            p2: p2.clone()
+    pub fn random(max_width: i32, max_height: i32) -> Self {
+        let start = Point::random(max_width, max_height);
+        let end = Point::random(max_width, max_height);
+        Self { start, end }
+    }
+}
+
+impl Drawable for Line {
+    fn draw(&self, image: &mut Image) {
+        let color = self.color();
+        let dx = (self.end.x - self.start.x).abs();
+        let dy = (self.end.y - self.start.y).abs();
+        let sx = if self.start.x < self.end.x { 1 } else { -1 };
+        let sy = if self.start.y < self.end.y { 1 } else { -1 };
+        let mut err = dx - dy;
+
+        let mut x = self.start.x;
+        let mut y = self.start.y;
+
+        loop {
+            image.display(x, y, color.clone());
+
+            if x == self.end.x && y == self.end.y {
+                break;
+            }
+
+            let e2 = 2 * err;
+            if e2 > -dy {
+                err -= dy;
+                x += sx;
+            }
+            if e2 < dx {
+                err += dx;
+                y += sy;
+            }
         }
     }
 }
-//creation de la structure et de la methode rectangle
-pub struct Rectangle {
-    p1: Point,
-    p2: Point
-}
 
-impl Rectangle {
-    pub fn new(p1: &Point, p2: &Point) -> Self {
-        Self {
-            p1: p1.clone(),
-            p2: p2.clone()
-        }
-    }
-}
-
-//creation de la structure et de la methode triangle
+#[derive(Debug)]
 pub struct Triangle {
     p1: Point,
     p2: Point,
-    p3: Point
+    p3: Point,
 }
 
 impl Triangle {
@@ -79,81 +106,84 @@ impl Triangle {
         Self {
             p1: p1.clone(),
             p2: p2.clone(),
-            p3: p3.clone()
+            p3: p3.clone(),
         }
     }
 }
 
-//creation de la structure et de la methode cercle 
+impl Drawable for Triangle {
+    fn draw(&self, image: &mut Image) {
+        Line::new(&self.p1, &self.p2).draw(image);
+        Line::new(&self.p2, &self.p3).draw(image);
+        Line::new(&self.p3, &self.p1).draw(image);
+    }
+}
+
+#[derive(Debug)]
+pub struct Rectangle {
+    top_left: Point,
+    bottom_right: Point,
+}
+
+impl Rectangle {
+    pub fn new(top_left: &Point, bottom_right: &Point) -> Self {
+        Self {
+            top_left: top_left.clone(),
+            bottom_right: bottom_right.clone(),
+        }
+    }
+}
+
+impl Drawable for Rectangle {
+    fn draw(&self, image: &mut Image) {
+        let bottom_left = Point::new(self.top_left.x, self.bottom_right.y);
+        let top_right = Point::new(self.bottom_right.x, self.top_left.y);
+
+        Line::new(&self.top_left, &top_right).draw(image);
+        Line::new(&top_right, &self.bottom_right).draw(image);
+        Line::new(&self.bottom_right, &bottom_left).draw(image);
+        Line::new(&bottom_left, &self.top_left).draw(image);
+    }
+}
+
+#[derive(Debug)]
+#[allow(dead_code)]
 pub struct Circle {
     center: Point,
-    radius: i32
+    radius: i32,
+}
+#[allow(dead_code)]
+impl Circle {
+    pub fn new(center: &Point, radius: i32) -> Self {
+        Self {
+            center: center.clone(),
+            radius,
+        }
+    }
+
+    pub fn random(max_width: i32, max_height: i32) -> Self {
+        let center = Point::random(max_width, max_height);
+        let mut rng = rand::thread_rng();
+        let radius = rng.gen_range(1..=100);  // limiting radius for better visibility
+        Self { center, radius }
+    }
 }
 
-// impl Circle {
-//     pub fn random(point: &Point) -> Self {
-//         let center = Point::random(point.x, point.y);
-//         let accx: i32;
-//         let accy: i32;
-//         let ray: i32;
-//         if point.x - center.x > 500 {
-//             accx = center.x;
-//         } else {
-//             accx = point.x - center.x;
-//         }
-//         if point.y - center.y > 500 {
-//             accy = center.y;
-//         } else {
-//             accy = point.y - center.y;
-//         }
-//         if accx < accy {
-//             ray = accx;
-//         } else {
-//             ray = accy;
-//         }
-//         let radius: i32 = rand::thread_rng().gen_range(0..ray);
-//         Self::new(&center, radius)
-//     }
+impl Drawable for Circle {
+    fn draw(&self, image: &mut Image) {
+        let color = self.color();
+        let r2 = self.radius * self.radius;
+        let cx = self.center.x;
+        let cy = self.center.y;
 
-//     pub fn new(center: &Point, radius: i32) -> Self {
-//         Self {
-//             center: center.clone(),
-//             radius,
-//         }
-//     }
-// }
-
-impl Circle {
-    pub fn random(max_x: i32, max_y: i32) -> Self {
-        let x: i32 = rand::thread_rng().gen_range(0..max_x);
-        let y: i32 = rand::thread_rng().gen_range(0..max_y);
-        let accx: i32;
-        let accy: i32;
-        let max_r: i32;
-        if max_x - x > 500 {
-            accx = x;
-        } else {
-            accx = max_x - x;
-        }
-        if max_y - y > 500 {
-            accy = y;
-        } else {
-            accy = max_y - y;
-        }
-        if accx < accy {
-            max_r = accx;
-        } else {
-            max_r = accy;
-        }
-        let radius: i32 = rand::thread_rng().gen_range(0..max_r);
-        let p = Point{x: x, y: y};
-        Self::new(&p, radius)
-	}
-
-    pub fn new(p: &Point, radius: i32) -> Self {
-        Self {
-            center: p.clone(),
-            radius: radius
+        for x in -self.radius..=self.radius {
+            for y in -self.radius..=self.radius {
+                let dist = x * x + y * y;
+                if dist <= r2 && dist >= r2 - 2 * self.radius {
+                    image.display(cx + x, cy + y, color.clone());
+                }
+            }
         }
     }
 }
+
