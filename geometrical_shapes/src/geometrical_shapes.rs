@@ -268,7 +268,6 @@ impl Drawable for Pentagon {
         }
     }
 
-    // Générer une couleur aléatoire pour le triangle
     fn color() -> Color {
         random_color()
     }
@@ -312,7 +311,6 @@ impl Drawable for Cube {
         }
     }
 
-    // Générer une couleur aléatoire pour le triangle
     fn color() -> Color {
         random_color()
     }
