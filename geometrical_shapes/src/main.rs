@@ -25,6 +25,12 @@ fn main() {
         gs::Circle::random(image.width, image.height).draw(&mut image);
     }
 
+    let pentagon = gs::Pentagon::new(&gs::Point::new(300, 700), 100);
+    pentagon.draw(&mut image);
+
+    let cube = gs::Cube::new(&gs::Point::new(600, 200), 100);
+    cube.draw(&mut image);
+
     raster::save(&image, "image.png").unwrap();
 }
 
