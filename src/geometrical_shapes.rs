@@ -1,5 +1,6 @@
 use raster::{Color, Image};
 use rand::Rng;
+use std::f64::consts::PI;
 
 pub trait Drawable {
     fn draw(&self, image: &mut Image);
@@ -187,3 +188,69 @@ impl Drawable for Circle {
     }
 }
 
+#[derive(Debug)]
+pub struct Pentagon {
+    vertices: Vec<Point>,
+}
+
+impl Pentagon {
+    pub fn new(center: &Point, radius: i32) -> Self {
+        let mut vertices = Vec::new();
+        for i in 0..5 {
+            let angle = 2.0 * PI * (i as f64) / 5.0;
+            let x = center.x + (radius as f64 * angle.cos()) as i32;
+            let y = center.y + (radius as f64 * angle.sin()) as i32;
+            vertices.push(Point::new(x, y));
+        }
+        Self { vertices }
+    }
+}
+
+impl Drawable for Pentagon {
+    fn draw(&self, image: &mut Image) {
+        for i in 0..5 {
+            let start = &self.vertices[i];
+            let end = &self.vertices[(i + 1) % 5];
+            Line::new(start, end).draw(image);
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct Cube {
+    vertices: Vec<Point>,
+}
+
+impl Cube {
+    pub fn new(center: &Point, size: i32) -> Self {
+        let mut vertices = Vec::new();
+        let half_size = size / 2;
+
+        for &_z in &[-1, 1] {
+            for &x in &[-1, 1] {
+                for &y in &[-1, 1] {
+                    vertices.push(Point::new(
+                        center.x + x * half_size,
+                        center.y + y * half_size,
+                    ));
+                }
+            }
+        }
+
+        Self { vertices }
+    }
+}
+
+impl Drawable for Cube {
+    fn draw(&self, image: &mut Image) {
+        let edges = [
+            (0, 1), (1, 3), (3, 2), (2, 0), // bottom face
+            (4, 5), (5, 7), (7, 6), (6, 4), // top face
+            (0, 4), (1, 5), (2, 6), (3, 7)  // vertical edges
+        ];
+
+        for &(start, end) in &edges {
+            Line::new(&self.vertices[start], &self.vertices[end]).draw(image);
+        }
+    }
+}
